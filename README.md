@@ -1,6 +1,18 @@
 # rgui for Sublime Text
 
-Send code from Sublime Text to rgui on Windows. Adapted from randy3k's [SendCode](https://github.com/randy3k/SendCode) Sublime Package.
+Send code from Sublime Text to rgui on Windows.
+
+### Relation to SendCode
+
+This package is based on randy3k's [SendCode](https://github.com/randy3k/SendCode). SendCode sends code to many programs on macOS, Windows and Linux. RGUI only works with RGui on Windows and offers the following:
+
+- **Run code through a temp file** (<kbd>F5</kbd>, <kbd>F6</kbd>): the code is saved to a temporary file and run with `source()`, so execution stops at the first error.
+- **Keeps your clipboard**: the clipboard is used to transfer code, and your previous clipboard text is restored afterwards.
+- **Export to Excel** (<kbd>Ctrl+Insert</kbd>): copies the selected R object as a tab-separated table to the clipboard, ready to paste into Excel.
+- **R shortcuts**: set the working directory to the current file (<kbd>F4</kbd>) and clear the workspace (<kbd>F12</kbd>).
+- **Setup for RGui only**: no choice of target program is needed.
+
+If you work with RStudio, a terminal, or R on macOS or Linux, use SendCode instead.
 
 ### Features
 
