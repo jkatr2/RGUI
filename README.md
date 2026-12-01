@@ -78,9 +78,8 @@ The shortcuts work in R files and Plain Text tabs (including new, unsaved tabs).
 
 ### Troubleshooting
 
-
 1. RGui window not found
-    Make sure RGui is running before sending code. If you get the message "Rgui window not found", check that the r_console_title setting matches your RGui window title exactly. You can see the title in the RGui title bar — common values are "R Console", "R Console (64-bit)" or "R Console (32-bit)".
+    Make sure RGui is running and set to SDI mode (Edit > GUI preferences > SDI, then restart RGui). In the default MDI mode the plugin cannot find the console window. Also check that the r_console_title setting matches your RGui console window title exactly.
 2. Clipboard is overwritten
     The plugin temporarily uses the system clipboard to transfer code. Your previous text clipboard content is restored afterwards, unless something else (for example R after Ctrl+Insert) wrote to the clipboard in the meantime. Non-text content such as images or Excel cells is not restored.
 3. Multi-line code doesn't execute fully
