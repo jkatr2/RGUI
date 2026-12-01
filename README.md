@@ -2,23 +2,49 @@
 
 Send code from Sublime Text to rgui on Windows. Adapted from randy3k's [SendCode](https://github.com/randy3k/SendCode) Sublime Package.
 
-Features
+### Features
 
 - Work with multiple rgui's. Code will be sent to the last active rgui.
 - Send code as text directly to the rgui console or source a temp file containing selected code (sourcing a temp file is helpful in that the execution breaks off at the first error in the selected code).
 - Send code from unsaved file (helpful for quick debugs).
 - Work with clipboard within rgui (helpful for quick data transfers, e.g. to Excel)
 
+### Requirements
+
+- Windows
+- R for Windows, which includes RGui: https://cran.r-project.org/bin/windows/base/
+- Sublime Text: https://www.sublimetext.com/download
+
 ### Installation
-Copy this repository into your Sublime Text Packages directory:
-- packages dir location: In Sublime Text  go to Preferences > Browse Packages... to open the Packages folder.
 
-The package structure should look like this:
+1. On this GitHub page, click **Code > Download ZIP** and extract the ZIP file.
+2. Rename the extracted folder to exactly `RGUI`. GitHub adds a suffix such as `-main`, and the package does not work under that name.
+3. In Sublime Text, go to **Preferences > Browse Packages...**. This opens the Packages folder.
+4. Move the `RGUI` folder into it, then restart Sublime Text. The structure should look like this:
 
+```
 Packages/
 └── RGUI/
     ├── rgui.py
     ├── ...
+```
+
+5. Check that **Preferences > Package Settings > RGUI** now exists in Sublime Text.
+
+
+### Set up RGui
+Rgui has to be in the SDI mode for the package to be able to find it.
+
+1. Start RGui and go to **Edit > GUI preferences**.
+2. Select **SDI**, click **Save**, keep the suggested file location, then restart RGui.
+3. Compare the title bar of the RGui console window with the `r_console_title` setting (default: `R Console`). If it differs, open **Preferences > Package Settings > RGUI > Settings** in Sublime Text and add the exact title in the right-hand file, for example:
+
+```json
+{
+    "r_console_title": "R Console (64-bit)"
+}
+```
+
 
 ### Usage
 
