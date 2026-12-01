@@ -5,10 +5,5 @@
     "auto_advance_non_empty": false,
     "block_start_pattern": "# ?%%|# ?\\+|# In \\[",
     "block_end_pattern":   "# ?%%|# ?\\+|#'|# In \\[",
-    "r_console_title": "R Console",
-    "r_paste_delay": 0.01,
-
-    "r" : {
-        "send_method": "r"
-    }
+    "r_console_title": "R Console"
 }

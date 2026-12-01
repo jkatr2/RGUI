@@ -4,7 +4,7 @@
         "command": "edit_settings",
         "args":
         {
-            "base_file": "${packages}/RGUI/sublime-settings/RGUI.sublime-settings",
+            "base_file": "${packages}/RGUI/sublime_settings/RGUI.sublime-settings",
             "user_file": "${packages}/User/RGUI.sublime-settings",
             "default": "{\n\t$0\n}\n"
         }
@@ -14,7 +14,7 @@
         "command": "edit_settings",
         "args":
         {
-            "base_file": "${packages}/RGUI/sublime-settings/Default.sublime-keymap",
+            "base_file": "${packages}/RGUI/sublime_settings/Default.sublime-keymap",
             "default": "[\n\t$0\n]\n"
         }
     }

@@ -10,12 +10,21 @@ Features
 - Work with clipboard within rgui (helpful for quick data transfers, e.g. to Excel)
 
 ### Installation
-Copy this repository into your Sublime Text Packages directory (under Packages\RGUI)
-- Packages directory location: In Sublime Text  go to Preferences > Browse Packages... to open the Packages folder.
+Copy this repository into your Sublime Text Packages directory:
+- packages dir location: In Sublime Text  go to Preferences > Browse Packages... to open the Packages folder.
+
+The package structure should look like this:
+
+Packages/
+└── RGUI/
+    ├── rgui.py
+    ├── ...
 
 ### Usage
 
 Default keybindings:
+
+The shortcuts work in R files and Plain Text tabs (including new, unsaved tabs).
 
 - <kbd>F4</kbd>
 
@@ -27,7 +36,7 @@ Default keybindings:
 
 - <kbd>F6</kbd>
 
-    Sources the selected text as a temp file. 
+    Sources the selected text as a temp file. Does nothing if no text is selected.
 
 - <kbd>F7</kbd>
 
@@ -35,7 +44,7 @@ Default keybindings:
 
 - <kbd>F12</kbd>
 
-    Removes all objects from .
+    Removes all objects from the R-workspace.
 
 - <kbd>Ctrl+Insert</kbd>
 
@@ -45,21 +54,10 @@ Default keybindings:
 
 
 1. RGui window not found
-
-    Make sure RGui is running before sending code. If you get the message "Rgui window not found", check that the r_console_title setting matches your RGui window title exactly. You can see the title in the RGui title bar — common values are "R Console (64-bit)" and "R Console (32-bit)".
-
-3. Code not pasting correctly
-
-    The plugin works by copying code to the clipboard and pasting it into RGui. If code arrives incomplete or garbled, try increasing the r_paste_delay setting (e.g. to 0.05 or 0.1).
-
-4. Clipboard is overwritten
-
-    The plugin temporarily uses the system clipboard to transfer code. Your previous clipboard content is restored afterward, but if the paste fails mid-way (e.g. RGui is unresponsive), the clipboard may not be restored.
-
-5. Multi-line code doesn't execute fully
-
+    Make sure RGui is running before sending code. If you get the message "Rgui window not found", check that the r_console_title setting matches your RGui window title exactly. You can see the title in the RGui title bar — common values are "R Console", "R Console (64-bit)" or "R Console (32-bit)".
+2. Clipboard is overwritten
+    The plugin temporarily uses the system clipboard to transfer code. Your previous text clipboard content is restored afterwards, unless something else (for example R after Ctrl+Insert) wrote to the clipboard in the meantime. Non-text content such as images or Excel cells is not restored.
+3. Multi-line code doesn't execute fully
     For very long or complex code selections, use the 'F6' method (see the default keybindings). This writes the code to a temp file and calls source() in RGui, which is more reliable for multi-line code.
-
-6. Windows only
-
+4. Windows only
     This plugin uses the Windows API (ctypes.windll) to communicate with RGui and does not work on macOS or Linux.

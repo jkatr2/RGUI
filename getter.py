@@ -12,7 +12,7 @@ def escape_dquote(cmd):
 
 def escape_squote(cmd):
     cmd = cmd.replace('\\', '\\\\')
-    cmd = cmd.replace("\'", "\'")
+    cmd = cmd.replace("'", "\\'")
     return cmd
 
 
@@ -119,12 +119,12 @@ class CodeGetter:
 
 
     def get_code_above(self):
-        line = int(self.get_line())
-        if not line or line <= 1:
-            return
         view = self.view
-        region = sublime.Region(0, view.line(view.text_point(line - 2, 0)).end())
-        return view.substr(region)
+        row, _ = view.rowcol(view.sel()[0].begin())
+        if row == 0:
+            return ""
+        end_of_previous_line = view.line(view.text_point(row - 1, 0)).end()
+        return view.substr(sublime.Region(0, end_of_previous_line))
 
     def get_selection(self):
         view = self.view

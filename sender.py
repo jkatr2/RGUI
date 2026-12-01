@@ -1,9 +1,9 @@
 import sublime
-import re
 import time
 import ctypes
 import os
 import tempfile
+from ctypes import wintypes
 
 from .settings import Settings
 
@@ -13,9 +13,6 @@ SetWindowPos = ctypes.windll.user32.SetWindowPos
 
 GetMenu = ctypes.windll.user32.GetMenu
 GetSubMenu = ctypes.windll.user32.GetSubMenu
-GetMenuItemInfo = ctypes.windll.user32.GetMenuItemInfoW
-GetMenuItemCount = ctypes.windll.user32.GetMenuItemCount
-GetMenuStringW = ctypes.windll.user32.GetMenuStringW
 GetMenuItemCount = ctypes.windll.user32.GetMenuItemCount
 GetMenuStringW = ctypes.windll.user32.GetMenuStringW
 GetMenuItemID = ctypes.windll.user32.GetMenuItemID
@@ -28,6 +25,60 @@ WM_SYSCOMMAND   = 0x0112
 SC_RESTORE       = 0xF120
 
 
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+user32.GetClipboardSequenceNumber.restype = wintypes.DWORD
+
+user32.OpenClipboard.argtypes = [wintypes.HWND]
+user32.OpenClipboard.restype = wintypes.BOOL
+user32.EmptyClipboard.restype = wintypes.BOOL
+user32.CloseClipboard.restype = wintypes.BOOL
+user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+user32.SetClipboardData.restype = wintypes.HANDLE
+kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+kernel32.GlobalLock.restype = wintypes.LPVOID
+kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+
+SendMessageTimeout = user32.SendMessageTimeoutW
+SendMessageTimeout.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM,
+                               wintypes.LPARAM, wintypes.UINT, wintypes.UINT,
+                               ctypes.POINTER(ctypes.c_size_t)]
+SendMessageTimeout.restype = wintypes.LPARAM
+
+CF_UNICODETEXT = 13
+GMEM_MOVEABLE = 0x0002
+WM_COMMAND = 0x0111
+
+
+def set_clipboard_text(text, hwnd):
+    data = text.encode("utf-16-le") + b"\x00\x00"
+    for _ in range(20):  # another program may hold the clipboard open briefly
+        if user32.OpenClipboard(hwnd):
+            break
+        time.sleep(0.01)
+    else:
+        return False
+    try:
+        user32.EmptyClipboard()
+        h = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+        if not h:
+            return False
+        p = kernel32.GlobalLock(h)
+        ctypes.memmove(p, data, len(data))
+        kernel32.GlobalUnlock(h)
+        if not user32.SetClipboardData(CF_UNICODETEXT, h):
+            kernel32.GlobalFree(h)
+            return False
+        return True
+    finally:
+        user32.CloseClipboard()
+
+
+
 class CodeSender:
 
     def __init__(self, view, send_method=None, hwnd=None):
@@ -38,7 +89,6 @@ class CodeSender:
         else:
             self.send_method = self.settings.get("send_method")
         self.hwnd = hwnd
-        self.r_paste_delay = self.settings.get("r_paste_delay", 0.01)
 
     def send_text(self, cmd):
         cmd = cmd.rstrip()
@@ -76,7 +126,7 @@ class CodeSender:
 
     def find_rgui(self):
         
-        rgui_title = self.settings.get('r_console_title', 'R Console (64-bit)')
+        rgui_title = self.settings.get('r_console_title', 'R Console')
 
         rid = FindWindow(None, rgui_title)
 
@@ -118,16 +168,22 @@ class CodeSender:
 
         pasteid = self.get_paste_id(rid)
 
-        cb = sublime.get_clipboard()
+        old_clipboard = sublime.get_clipboard()
 
-        sublime.set_clipboard(cmd + "\n")
+        if not set_clipboard_text(cmd + "\n", self.hwnd):
+            sublime.status_message("RGUI: could not open the clipboard")
+            return
+        our_clipboard = user32.GetClipboardSequenceNumber()
 
+        # trigger Edit > Paste and wait until RGui has handled it
+        result = ctypes.c_size_t()
+        ok = SendMessageTimeout(rid, WM_COMMAND, pasteid, 0,
+                                0, 2000, ctypes.byref(result))
+        if not ok:
+            sublime.status_message("RGUI: RGui did not respond, code was not sent")
 
-        #paste command to R
-        PostMessage(rid, 7, pasteid, 0)  # set focus
-        time.sleep(self.r_paste_delay)
-        PostMessage(rid, 273, pasteid, 0)  # click
-        time.sleep(self.r_paste_delay)        
+        # restore only if nobody else wrote to the clipboard meanwhile
+        # (e.g. R itself after Ctrl+Insert)
+        if user32.GetClipboardSequenceNumber() == our_clipboard:
+            set_clipboard_text(old_clipboard, self.hwnd)
 
-        #reset clipboard
-        sublime.set_clipboard(cb)
