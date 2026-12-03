@@ -29,6 +29,17 @@ If you work with RStudio, a terminal, or R on macOS or Linux, use SendCode inste
 
 ### Installation
 
+#### With Package Control (recommended, updates automatically)
+
+1. In Sublime Text, press <kbd>Ctrl+Shift+P</kbd>, type `Install Package Control` and press Enter. Skip this step if Package Control is already installed.
+2. Press <kbd>Ctrl+Shift+P</kbd>, choose **Package Control: Add Repository** and enter:
+   ```
+   https://raw.githubusercontent.com/jkatr2/RGUI/main/repository.json
+   ```
+3. Press <kbd>Ctrl+Shift+P</kbd>, choose **Package Control: Install Package** and select **RGUI**.
+
+#### Manual installation
+
 1. On this GitHub page, click **Code > Download ZIP** and extract the ZIP file.
 2. Rename the extracted folder to exactly `RGUI`. GitHub adds a suffix such as `-main`, and the package does not work under that name.
 3. In Sublime Text, go to **Preferences > Browse Packages...**. This opens the Packages folder.
