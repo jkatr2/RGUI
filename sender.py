@@ -135,21 +135,11 @@ class CodeSender:
         return rid
 
     def get_paste_id(self, rid):
-
-        menu = GetMenu(rid)          # main menu bar
-        edit_menu = GetSubMenu(menu, 1)  # Edit is the second menu (index 1)
-        
-        # enumerate items to find Paste
-        count = GetMenuItemCount(edit_menu)
-        for i in range(count):
-            buf = ctypes.create_unicode_buffer(256)
-            GetMenuStringW(edit_menu, i, buf, 256, 0x00000400)  # MF_BYPOSITION
-            if "paste" in buf.value.lower():
-                return GetMenuItemID(edit_menu, i)
-        
-        # fallback to hardcoded value (289 R4.4.2, R 4.0.2, R 4.5.1)
-        print('get_paste_id: paste menu id not found, fallback to default')
-        return 289 
+        # RGui's Edit menu is the 2nd menu; Paste is its 2nd item
+        # (0 = Copy, 1 = Paste). Positions are the same in every language.
+        menu = GetMenu(rid)
+        edit_menu = GetSubMenu(menu, 1)
+        return GetMenuItemID(edit_menu, 1)
 
     def bring_rgui_to_top(self, rid):
         
@@ -167,6 +157,10 @@ class CodeSender:
     def paste_to_rgui(self, rid, cmd):
 
         pasteid = self.get_paste_id(rid)
+
+        if pasteid == -1:
+            sublime.status_message("RGUI: RGui's Paste menu item not found")
+            return
 
         old_clipboard = sublime.get_clipboard()
 
