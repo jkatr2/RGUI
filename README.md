@@ -1,4 +1,5 @@
 # rgui for Sublime Text
+![RGUI demo](demo.gif)
 
 Send code from Sublime Text to rgui on Windows.
 
