@@ -7,15 +7,40 @@ from ctypes import wintypes
 
 from .settings import Settings
 
-PostMessage = ctypes.windll.user32.PostMessageA
-FindWindow = ctypes.windll.user32.FindWindowW
-SetWindowPos = ctypes.windll.user32.SetWindowPos
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
+user32.GetClipboardSequenceNumber.restype = wintypes.DWORD
+user32.OpenClipboard.argtypes = [wintypes.HWND]
+user32.OpenClipboard.restype = wintypes.BOOL
+user32.EmptyClipboard.restype = wintypes.BOOL
+user32.CloseClipboard.restype = wintypes.BOOL
+user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+user32.SetClipboardData.restype = wintypes.HANDLE
+user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
+user32.IsIconic.argtypes = [wintypes.HWND]
+user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+
+kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+kernel32.GlobalLock.restype = wintypes.LPVOID
+kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+
+
+FindWindow = ctypes.windll.user32.FindWindowW
 GetMenu = ctypes.windll.user32.GetMenu
 GetSubMenu = ctypes.windll.user32.GetSubMenu
-GetMenuItemCount = ctypes.windll.user32.GetMenuItemCount
-GetMenuStringW = ctypes.windll.user32.GetMenuStringW
 GetMenuItemID = ctypes.windll.user32.GetMenuItemID
+SendMessageTimeout = user32.SendMessageTimeoutW
+SendMessageTimeout.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM,
+                               wintypes.LPARAM, wintypes.UINT, wintypes.UINT,
+                               ctypes.POINTER(ctypes.c_size_t)]
+SendMessageTimeout.restype = wintypes.LPARAM
+
 
 HWND_TOPMOST    = -1
 HWND_NOTOPMOST  = -2
@@ -24,34 +49,13 @@ SWP_NOSIZE      = 0x0001
 WM_SYSCOMMAND   = 0x0112
 SC_RESTORE       = 0xF120
 
-
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-
-user32.GetClipboardSequenceNumber.restype = wintypes.DWORD
-
-user32.OpenClipboard.argtypes = [wintypes.HWND]
-user32.OpenClipboard.restype = wintypes.BOOL
-user32.EmptyClipboard.restype = wintypes.BOOL
-user32.CloseClipboard.restype = wintypes.BOOL
-user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
-user32.SetClipboardData.restype = wintypes.HANDLE
-kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
-kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
-kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
-kernel32.GlobalLock.restype = wintypes.LPVOID
-kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
-kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
-
-SendMessageTimeout = user32.SendMessageTimeoutW
-SendMessageTimeout.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM,
-                               wintypes.LPARAM, wintypes.UINT, wintypes.UINT,
-                               ctypes.POINTER(ctypes.c_size_t)]
-SendMessageTimeout.restype = wintypes.LPARAM
+SWP_NOACTIVATE = 0x0010
+SW_SHOWNOACTIVATE = 4
 
 CF_UNICODETEXT = 13
 GMEM_MOVEABLE = 0x0002
 WM_COMMAND = 0x0111
+
 
 
 def set_clipboard_text(text, hwnd):
@@ -142,17 +146,14 @@ class CodeSender:
         return GetMenuItemID(edit_menu, 1)
 
     def bring_rgui_to_top(self, rid):
-        
-        if ctypes.windll.user32.IsIconic(rid): #if minimized
-            PostMessage(rid, WM_SYSCOMMAND, SC_RESTORE, 0) #restore
+        # restore RGui if minimized, without taking the focus from Sublime
+        if user32.IsIconic(rid):
+            user32.ShowWindowAsync(rid, SW_SHOWNOACTIVATE)
 
-        SetWindowPos(rid,HWND_TOPMOST,None,None,None,None, SWP_NOMOVE | SWP_NOSIZE) #change z-order
-        SetWindowPos(rid,HWND_NOTOPMOST,None,None,None,None, SWP_NOMOVE | SWP_NOSIZE) #change z-order
-        
-        #PostMessage(self.hwnd, WM_SYSCOMMAND, SC_RESTORE, 0) #restore
-
-        SetWindowPos(self.hwnd,HWND_TOPMOST,None,None,None,None, SWP_NOMOVE | SWP_NOSIZE) #change z-order
-        SetWindowPos(self.hwnd,HWND_NOTOPMOST,None,None,None,None, SWP_NOMOVE | SWP_NOSIZE) #change z-order        
+        # put RGui directly behind Sublime, above all other windows
+        flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+        if not user32.SetWindowPos(rid, self.hwnd, 0, 0, 0, 0, flags):
+            print("RGUI: could not raise RGui, error", ctypes.get_last_error())
 
     def paste_to_rgui(self, rid, cmd):
 
