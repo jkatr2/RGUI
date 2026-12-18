@@ -41,6 +41,10 @@ SendMessageTimeout.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM,
                                ctypes.POINTER(ctypes.c_size_t)]
 SendMessageTimeout.restype = wintypes.LPARAM
 
+EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+user32.EnumWindows.argtypes = [EnumWindowsProc, wintypes.LPARAM]
+user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+
 
 HWND_TOPMOST    = -1
 HWND_NOTOPMOST  = -2
@@ -56,6 +60,23 @@ CF_UNICODETEXT = 13
 GMEM_MOVEABLE = 0x0002
 WM_COMMAND = 0x0111
 
+
+def rgui_runs_in_mdi_mode():
+    """True if an RGui frame window (MDI mode) is open."""
+    found = []
+
+    def check_window(hwnd, lparam):
+        buf = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(hwnd, buf, 256)
+        title = buf.value
+        # "RGui", or "RGui - [R Console]" while the console is maximized
+        if title in ("RGui", "RGui (32-bit)") or title.startswith(("RGui - [", "RGui (32-bit) - [")):
+            found.append(hwnd)
+            return False  # stop searching
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(check_window), 0)
+    return bool(found)
 
 
 def set_clipboard_text(text, hwnd):
@@ -135,7 +156,14 @@ class CodeSender:
         rid = FindWindow(None, rgui_title)
 
         if not rid:
-            sublime.message_dialog("Rgui window '{}' not found.".format(rgui_title))
+            if rgui_runs_in_mdi_mode():
+                sublime.message_dialog(
+                    "RGui is running in MDI mode, which RGUI does not support.\n\n"
+                    "In RGui, go to Edit > GUI preferences, select SDI, "
+                    "click Save and restart RGui.")
+            else:
+                sublime.message_dialog("Rgui window '{}' not found.".format(rgui_title))        
+
         return rid
 
     def get_paste_id(self, rid):
